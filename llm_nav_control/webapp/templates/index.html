@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LLM Robot Control Interface</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <form id="commandForm">
+        <label for="text_command"> <strong> Enter Command for Robot:</strong> </label>
+        <input type="text" id="text_command" name="text_command" placeholder="Type your command here">
+        <button type="submit">Send Command</button>
+    </form>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
+
