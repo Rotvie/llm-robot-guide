@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 
+import os
 import rospy
+import rospkg
 import json
 import math
 import threading
@@ -27,6 +29,10 @@ locations_json = """
 """
 
 locations = json.loads(locations_json)
+
+rospack = rospkg.RosPack()
+package_path = rospack.get_path('llm-robot-control')
+log_file_path = os.path.join(package_path, 'log', 'history.txt')
 
 class Controller:
     def __init__(self):
@@ -66,8 +72,10 @@ class Controller:
 
         except json.JSONDecodeError:
             rospy.logerr('Invalid JSON command received.')
+            self.log_action('fail', "Invalid JSON command received", None)   
         except Exception as e:
             rospy.logerr(f'Error processing command: {e}')
+            self.log_action('fail', "Error processing command: {e}", None)   
 
     def process_action_queue(self):
         while not rospy.is_shutdown():
@@ -79,7 +87,9 @@ class Controller:
                     #with self.lock:  # Ensure thread-safe access to shared resources
                         if not self.is_busy or cmd.get("action") in ["status", "interrupt"]:
                             _, cmd = self.action_queue.get()  # Get the highest priority item
-                            action_executed = self.schedule_action(cmd.get("action"), cmd.get("params", {}))
+                            current_action = cmd.get("action")
+                            current_params = cmd.get("params", {})
+                            action_executed = self.schedule_action(current_action, current_params)
 
                             if action_executed:
                                 self.action_queue.task_done()
@@ -87,6 +97,7 @@ class Controller:
                             else:
                                 # This block should be unreachable for "status" and "interrupt" actions
                                 rospy.loginfo(colored(f"Failed to execute action immediately: {cmd}", 'red'))
+                                self.log_action('fail', f"Failed at executing {current_action}", current_params)   
                         else:
                             # Wait for the robot to become available for non-immediate actions
                             rospy.loginfo(colored(f"Waiting for the robot to become available: {cmd}", 'yellow'))
@@ -99,6 +110,7 @@ class Controller:
                                 rospy.loginfo(colored(f"Action executed after waiting: {cmd}.", 'green'))
                             else:
                                 rospy.loginfo(colored(f"Re-attempting execution failed: {cmd}", 'red'))
+                                self.log_action('fail', f"Failed at executing {current_action}", current_params)   
                 else:
                     time.sleep(0.1)  # Sleep if it's not yet time for the next action
             else:
@@ -182,6 +194,7 @@ class Controller:
         goal_y = self.y + (distance * math.sin(self.theta)) * (1 if is_forward else -1)
         orientation_q = quaternion_from_euler(0, 0, self.theta)
         result = self.send_goal(goal_x, goal_y, orientation_q[2], orientation_q[3])
+        self.log_action('move', f"Moving {distance} meters", params)   
         return result
 
     def handle_rotate(self, params):
@@ -193,6 +206,7 @@ class Controller:
             quaternion_from_euler(0, 0, angle_radians)
         )
         result = self.send_goal(self.x, self.y, new_orientation_q[2], new_orientation_q[3])
+        self.log_action('rotate', f"Rotating {angle_degrees} degrees", params)   
         return result
 
     def handle_status(self, params):
@@ -228,6 +242,8 @@ class Controller:
                 rospy.loginfo(colored(f"The last thing I did was {action_description}. That was {time_ago_str}.", 'red'))
             else:
                 rospy.loginfo(colored("I haven't performed any actions recently.", 'red'))
+                
+        self.log_action('status', "Asking for status", params)   
 
     def handle_interrupt(self, params):
         is_interrupt = params.get("is_interrupt", False)
@@ -243,6 +259,7 @@ class Controller:
                 except Queue.Empty:
                     break  
             self.is_busy = False  
+        self.log_action('interrupt', "Interrupting the current action", params)   
 
     def pose_callback(self, msg):
         position = msg.pose.pose.position
@@ -258,7 +275,11 @@ class Controller:
             'description': description,
             'params': params or {}
         }
-        self.action_log.append(log_entry)
+
+        log_entry_str = json.dumps(log_entry)
+        os.makedirs(os.path.dirname(log_file_path), exist_ok=True)
+        with open(log_file_path, 'a') as file:
+            file.write('[ROBOT]-'+log_entry_str + '\n')  
 
     def get_log_entries(self, since_time=None, action_type=None):
         results = []

@@ -55,31 +55,30 @@ Start by simulating the robot and its environment using Gazebo. Then, activate t
 
 ### Running the API
 
-1. **Activate the API**: Launch the API server by executing `api.py`. This script initiates a RESTful API to accept POST requests with user commands, forwarding these to ChatGPT for processing. The API then returns a JSON response with commands the robot can execute.
+1. **Activate the API**: Launch the API server by executing `app.py`. This script initiates a RESTful API to accept POST requests with user commands, forwarding these to ChatGPT for processing. The API then returns a JSON response with commands the robot can execute.
 
     ```bash
-    rosrun llm-robot-control api.py
+    rosrun llm-robot-control app.py
     ```
 
     Example response to a user request:
     ```
     *User Request*: "Move forward for 1 meter."
-    *API Answer*: {"action": "move", "params": {"distance": 1, "is_forward": true}}
+    *API Answer*: {"action": "move", "params": {"distance": 1, "is_forward": true}, "schedule": 0}
     ```
 
     The API publishes these commands to the `/voice_cmd` topic for the robot's interpreter.
 
-2. **Robot's Interpreter**: The `move.py` script listens to the `/voice_cmd` topic, parses the JSON commands, and sends goal actions to the ROS Navigation Stack. This triggers the robot's movement towards the specified target.
+2. **Robot's Interpreter**: The `ros_client.py` script listens to the `/voice_cmd` topic, parses the JSON commands, and sends goal actions to the ROS Navigation Stack. This triggers the robot's movement towards the specified target.
 
     ```bash
-    roslaunch llm-robot-control move.py
+    roslaunch llm-robot-control ros_client.py
     ```
 
 ### Sending Commands to the Robot
 
-To issue commands to the robot, send a POST request from the terminal using the following template. This example demonstrates how to direct the robot to a specific location, like "go to the trash can":
+To issue commands to the robot, send a POST request from the terminal using the following template. This example demonstrates how to direct the robot to a specific location, like "go to the lamp":
 
 ```bash
-curl -s -o /dev/null -X POST -H "Content-Type: application/json" -d '{"text_command":"Go to the lamp"}' http://0.0.0.0:5000/llm-robot-control
+curl -s -o /dev/null -X POST -H "Content-Type: application/json" -d '{"text_command":"Go to the lamp"}' http://localhost:5000/llm-robot-control
 ```
-
