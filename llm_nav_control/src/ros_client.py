@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 
 import os
-import rospy
-import rospkg
 import json
 import math
 import threading
 import datetime
 import time
 import random
+from termcolor import colored
+from collections import deque
+from queue import PriorityQueue
+import rospy
+import rospkg
 import tf
 from tf.transformations import quaternion_from_euler
 from std_msgs.msg import String
@@ -16,9 +19,19 @@ from geometry_msgs.msg import Twist, PoseWithCovarianceStamped
 from actionlib import SimpleActionClient
 from actionlib_msgs.msg import GoalStatus
 from move_base_msgs.msg import MoveBaseAction, MoveBaseGoal
-from termcolor import colored
-from collections import deque
-from queue import PriorityQueue
+
+from playsound import playsound
+from pathlib import Path
+from openai import OpenAI
+
+rospack = rospkg.RosPack()
+package_path = rospack.get_path('llm-robot-control')
+log_file_path = os.path.join(package_path, 'log', 'history.txt')
+
+audio=True
+openai_api_key = os.getenv('OPENAI_API_KEY')
+client = OpenAI(api_key=openai_api_key)
+speech_file_path = os.path.join(package_path, 'log', 'speech.mp3')
 
 locations_json = """
 [
@@ -29,10 +42,6 @@ locations_json = """
 """
 
 locations = json.loads(locations_json)
-
-rospack = rospkg.RosPack()
-package_path = rospack.get_path('llm-robot-control')
-log_file_path = os.path.join(package_path, 'log', 'history.txt')
 
 class Controller:
     def __init__(self):
@@ -54,7 +63,7 @@ class Controller:
         self.worker_thread.daemon = True
         self.worker_thread.start()
 
-        rospy.loginfo('Controller Initialized. Waiting for voice commands...')
+        rospy.loginfo('Controller Initialized. Waiting for commands.')
 
     def voice_cmd_callback(self, msg):
         try:
@@ -68,7 +77,7 @@ class Controller:
             execution_time = time.time() + delay  
 
             self.action_queue.put((execution_time, cmd))
-            rospy.loginfo(colored(f"Queue contents: {[item[1] for item in self.action_queue.queue]}", 'green'))
+            rospy.loginfo(f"Queue contents: {[item[1] for item in self.action_queue.queue]}")
 
         except json.JSONDecodeError:
             rospy.logerr('Invalid JSON command received.')
@@ -82,9 +91,7 @@ class Controller:
             current_time = time.time()
             if not self.action_queue.empty():
                 next_execution_time, cmd = self.action_queue.queue[0]  # Peek at the next item
-
                 if current_time >= next_execution_time:
-                    #with self.lock:  # Ensure thread-safe access to shared resources
                         if not self.is_busy or cmd.get("action") in ["status", "interrupt"]:
                             _, cmd = self.action_queue.get()  # Get the highest priority item
                             current_action = cmd.get("action")
@@ -93,23 +100,26 @@ class Controller:
 
                             if action_executed:
                                 self.action_queue.task_done()
-                                rospy.loginfo(colored(f"Action executed and removed from queue: {cmd}.", 'green'))
+                                rospy.loginfo(f"Action executed and removed from queue: {cmd}.")
                             else:
                                 # This block should be unreachable for "status" and "interrupt" actions
-                                rospy.loginfo(colored(f"Failed to execute action immediately: {cmd}", 'red'))
+                                rospy.loginfo(f"Failed to execute action immediately: {cmd}")
                                 self.log_action('fail', f"Failed at executing {current_action}", current_params)   
                         else:
                             # Wait for the robot to become available for non-immediate actions
-                            rospy.loginfo(colored(f"Waiting for the robot to become available: {cmd}", 'yellow'))
+                            robot_response = "I'm currently busy. I'll execute your goal once I'm available again."
+                            rospy.loginfo(colored(robot_response, 'green'))
+                            if audio: 
+                                self.generate_audio(robot_response)
                             self.wait_for_robot()
                             # Try to execute the action again
                             _, cmd = self.action_queue.get()  # We need to get the command again as the situation might have changed
                             action_executed = self.schedule_action(cmd.get("action"), cmd.get("params", {}))
                             if action_executed:
                                 self.action_queue.task_done()
-                                rospy.loginfo(colored(f"Action executed after waiting: {cmd}.", 'green'))
+                                rospy.loginfo(f"Action executed after waiting: {cmd}.")
                             else:
-                                rospy.loginfo(colored(f"Re-attempting execution failed: {cmd}", 'red'))
+                                rospy.loginfo(f"Re-attempting execution failed: {cmd}")
                                 self.log_action('fail', f"Failed at executing {current_action}", current_params)   
                 else:
                     time.sleep(0.1)  # Sleep if it's not yet time for the next action
@@ -170,7 +180,10 @@ class Controller:
         goal.target_pose.pose.orientation.z = z
         goal.target_pose.pose.orientation.w = w
 
+        robot_response = "Sure! I'll start executing the goal."
         rospy.loginfo('Sending goal: x=%f, y=%f, z=%f, w=%f' % (x, y, z, w))
+        if audio: 
+            self.generate_audio(robot_response)
         self.action_client.wait_for_server()
         self.action_client.send_goal(goal, done_cb=self.goal_done_cb)
         return True
@@ -182,9 +195,12 @@ class Controller:
                 result = self.send_goal(location["x"], location["y"], location["z"], location["w"])
                 break
         else:
-            rospy.loginfo(colored("I'm sorry, I can't find the location. Please try again.", 'red'))
+            robot_response = "I'm sorry, I can't find the location. Please try again."
+            rospy.loginfo(colored(robot_response, 'green'))
+            if audio: 
+                self.generate_audio(robot_response)
             return False
-        self.log_action('go_to_goal', f"Moving to {location_name}", params)   
+        self.log_action('go_to_goal', f"Moving to the {location_name}", params)   
         return result
 
     def handle_displace(self, params):
@@ -217,14 +233,23 @@ class Controller:
 
         if is_battery:
             battery_level = random.randint(0, 100)  
-            rospy.loginfo(colored(f"My current battery level is {battery_level}%.", 'red'))
+            robot_response = f"My current battery level is {battery_level}%."
+            rospy.loginfo(colored(robot_response, 'green'))
+            if audio: 
+                self.generate_audio(robot_response)
 
         if is_pose:
-            rospy.loginfo(colored(f"I'm currently in coordinates {self.x:.3f}, {self.y:.3f} with a {self.theta:.3f} angle from the origin.", 'red'))
+            robot_response = f"I'm currently in coordinates {self.x:.3f}, {self.y:.3f} with a {self.theta:.3f} angle from the origin."
+            rospy.loginfo(colored(robot_response, 'green'))
+            if audio: 
+                self.generate_audio(robot_response)
 
         if is_time:
             current_time = datetime.datetime.now().strftime("%H:%M:%S")
-            rospy.loginfo(colored(f"The current time is {current_time}.", 'red'))
+            robot_response = f"The current time is {current_time}."
+            rospy.loginfo(colored(robot_response, 'green'))
+            if audio: 
+                self.generate_audio(robot_response)
 
         if is_ongoing: 
             if self.action_log:
@@ -239,17 +264,29 @@ class Controller:
                     time_ago_str = f"{seconds_ago} seconds ago"
 
                 action_description = last_action['description']
-                rospy.loginfo(colored(f"The last thing I did was {action_description}. That was {time_ago_str}.", 'red'))
-            else:
-                rospy.loginfo(colored("I haven't performed any actions recently.", 'red'))
+                robot_response = f"The last thing I did was {action_description}. That was {time_ago_str}."
+                print(robot_response)
+                rospy.loginfo(colored(robot_response, 'green'))
+                if audio: 
+                    self.generate_audio(robot_response)
                 
-        self.log_action('status', "Asking for status", params)   
+            else:
+                robot_response = "I haven't performed any actions recently."
+                rospy.loginfo(colored(robot_response, 'green'))
+                if audio: 
+                    self.generate_audio(robot_response)
+                
+        self.log_action('status', "Returning my status", params)   
+        return True
 
     def handle_interrupt(self, params):
         is_interrupt = params.get("is_interrupt", False)
 
         if is_interrupt:
-            rospy.loginfo("Interrupt received: Canceling current goal.")
+            robot_response = "Understood! I'm canceling all actions."
+            rospy.loginfo(colored(robot_response,'green'))
+            if audio: 
+                self.generate_audio(robot_response)
 
             self.action_client.cancel_all_goals()
 
@@ -260,6 +297,7 @@ class Controller:
                     break  
             self.is_busy = False  
         self.log_action('interrupt', "Interrupting the current action", params)   
+        return True
 
     def pose_callback(self, msg):
         position = msg.pose.pose.position
@@ -275,7 +313,7 @@ class Controller:
             'description': description,
             'params': params or {}
         }
-
+        self.action_log.append(log_entry)
         log_entry_str = json.dumps(log_entry)
         os.makedirs(os.path.dirname(log_file_path), exist_ok=True)
         with open(log_file_path, 'a') as file:
@@ -290,6 +328,16 @@ class Controller:
                 continue
             results.append(entry)
         return results
+        
+    def generate_audio(self, robot_response):
+
+        response = client.audio.speech.create(
+        model="tts-1",
+        voice="alloy",
+        input=robot_response)
+                                                                       
+        response.stream_to_file(speech_file_path)
+        playsound(speech_file_path)
 
 if __name__ == '__main__':
     try:
