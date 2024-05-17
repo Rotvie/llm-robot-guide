@@ -1,0 +1,27 @@
+{
+    "texts": {
+        "invitation": "Let's go this way",
+        "another_place": "Seems like we don't have more questions. Would you like to visit another place?",
+        "any_questions": "Got any questions? I'm here to help!",
+        "last_question": "Last call for questions before we move on, everyone!",
+        "presentation": "Hey there! I'm Pepper, your friendly robot guide for today's adventure around Cardiff University. Ready to explore? Let's hit the road!",
+        "no_place": "Sorry, I couldn't find the place you mentioned. Please try again",
+        "which_place": "Please tell me which place you would like to visit",
+        "end_of_tour": "Okay then, that's a wrap on our tour! Huge thanks for hanging out with me today. It was super fun showing you around our amazing campus. Safe journeys and take care until next time!",
+        "locations_coordinates_description": [
+            {
+                "name": "tables", "x": 3.0, "y": 0.0, "z": 0.0, "w": 1.0,
+                "description": "Sure! These are the tables where we work with robots at the lab. Pretty interesting right?"
+            },
+            {
+                "name": "hall", "x": -1.0, "y": 0.0, "z": 0.0, "w": 1.0, 
+                "description": "Here's our stunning hall, buzzing with life and activities. It’s where the uni vibes really shine."
+            },
+            {
+                "name": "dorms", "x": 2.0, "y": 0.0, "z": 0.0, "w": 1.0, 
+                "description": "And these are the dorms, our little cozy retreats. It’s where students chill and bond after a full day of learning."
+            }
+        ]
+    }
+}
+
