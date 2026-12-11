@@ -15,7 +15,7 @@ from cv_bridge import CvBridge, CvBridgeError
 from openai import OpenAI
 from sensor_msgs.msg import Image
 
-from tour_common import CONTEXT_DIR
+from pepper_tour_guide.tour_common import CONTEXT_DIR
 
 CAPTION_FILE = os.path.join(CONTEXT_DIR, "camera_caption.txt")
 PROMPT = "Give me a caption of this image, keep it detailed but concise"

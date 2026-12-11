@@ -13,15 +13,13 @@ import rospkg
 import rospy
 import speech_recognition as sr
 from actionlib import SimpleActionClient
-from move_base_msgs.msg import MoveBaseAction, MoveBaseGoal
-from openai import OpenAI
+from move_base_msgs.msg import MoveBaseAction
 from playsound import playsound
 
-from tour_common import answer_from_context, listen
+from pepper_tour_guide.tour_common import Speaker, answer_from_context, listen, make_goal
 
 PACKAGE_PATH = rospkg.RosPack().get_path("pepper_tour_guide")
 BEEP_FILE = os.path.join(PACKAGE_PATH, "assets", "beep.mp3")
-SPEECH_FILE = os.path.expanduser("~/.ros/pepper_tour_guide/speech.mp3")
 MAX_SILENT_TURNS = 2
 
 
@@ -30,33 +28,16 @@ class SimTour:
         rospy.init_node("sim_tour")
         self.texts = rospy.get_param("~texts")
         self.locations = rospy.get_param("~locations")
-        self.speak_enabled = rospy.get_param("~speak", True)
-        self.tts_voice = rospy.get_param("~tts_voice", "echo")
-        self.client = OpenAI() if self.speak_enabled else None
+        self.speaker = Speaker(rospy.get_param("~speak", True), rospy.get_param("~tts_voice", "echo"))
+        self.say = self.speaker.say
         self.recognizer = sr.Recognizer()
         self.action_client = SimpleActionClient("move_base", MoveBaseAction)
 
-    def say(self, text):
-        rospy.loginfo(f"Robot: {text}")
-        if not self.speak_enabled:
-            return
-        response = self.client.audio.speech.create(model="tts-1", voice=self.tts_voice, input=text)
-        os.makedirs(os.path.dirname(SPEECH_FILE), exist_ok=True)
-        response.stream_to_file(SPEECH_FILE)
-        playsound(SPEECH_FILE)
-
     def go_to(self, location):
-        goal = MoveBaseGoal()
-        goal.target_pose.header.frame_id = "map"
-        goal.target_pose.header.stamp = rospy.Time.now()
-        goal.target_pose.pose.position.x = location["x"]
-        goal.target_pose.pose.position.y = location["y"]
-        goal.target_pose.pose.orientation.z = location["z"]
-        goal.target_pose.pose.orientation.w = location["w"]
         rospy.loginfo(f"Going to {location['name']}")
         self.say(self.texts["invitation"])
         self.action_client.wait_for_server()
-        self.action_client.send_goal(goal)
+        self.action_client.send_goal(make_goal(location))
         self.action_client.wait_for_result()
 
     def questions_and_answers(self):

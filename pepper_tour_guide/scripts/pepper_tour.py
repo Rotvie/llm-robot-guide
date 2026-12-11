@@ -19,7 +19,7 @@ import speech_recognition as sr
 from geometry_msgs.msg import PoseStamped
 from std_msgs.msg import String
 
-from tour_common import answer_from_context, find_location, listen
+from pepper_tour_guide.tour_common import answer_from_context, find_location, listen
 
 ARRIVAL_WAIT = 2.0  # s; goals go to move_base_simple, which gives no result to wait on
 MAX_SILENT_TURNS = 2
