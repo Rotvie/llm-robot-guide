@@ -92,11 +92,19 @@ roslaunch pepper_tour_guide pepper_tour.launch pepper_ip:=<pepper-ip>
 
 Texts and places are in [`config/pepper_tour.yaml`](pepper_tour_guide/config/pepper_tour.yaml); add documents to [`context/`](pepper_tour_guide/context) to widen what Pepper can answer. If naoqi_driver crashes with an audio error, set `audio_enabled` to false in its `boot_config.json` ([jsk_robot#1474](https://github.com/jsk-ros-pkg/jsk_robot/issues/1474)). Pepper's microphone is then unavailable, so the tour listens through a microphone on the host and mutes it while Pepper speaks.
 
+## Test
+
+A container runs `llm_nav_control` on ROS Noetic against a fake `move_base` and a fake OpenAI endpoint, sends commands over HTTP and checks every goal the robot receives: navigation, relative moves and turns, the busy queue, status while busy, interrupt and scheduling. No robot or API key needed.
+
+```bash
+docker build -f test/Dockerfile -t llm-robot-guide-test . && docker run --rm llm-robot-guide-test
+```
+
 ## Status
 
 A 2024 research prototype that ran on the simulated A1 and on a real Pepper, as the videos above show. It targets ROS Noetic and the OpenAI models of the time (`gpt-3.5-turbo`, `gpt-4-vision-preview`, `tts-1`); some of those models are retired, so pass another one with the `model` param.
 
-The 2024 commits hold the code as it ran. The 2026 commits tidy it up (one server instead of three, settings in config files, bug fixes) and were tested without the robots, so expect small fixes if you run them on hardware.
+The 2024 commits hold the code as it ran. The 2026 commits tidy it up: one server instead of three, settings in config files, bug fixes, pinned dependencies. `llm_nav_control` is checked end to end on ROS Noetic by the test below. The Pepper side needs the robot and its NAOqi SDK, so after the cleanup it was only checked to build, import and launch.
 
 ## Acknowledgements
 
