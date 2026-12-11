@@ -11,7 +11,6 @@ import itertools
 import json
 import math
 import os
-import queue
 import random
 import threading
 import time
@@ -44,7 +43,8 @@ class NavController:
         self.x = self.y = self.theta = 0.0
         self.is_busy = False
         self.action_log = deque(maxlen=100)
-        self.action_queue = queue.PriorityQueue()
+        self.pending = []  # (due time, arrival order, command)
+        self.pending_lock = threading.Lock()
         self.order = itertools.count()  # tie-breaker so equal times never compare dicts
 
         self.action_client = SimpleActionClient("move_base", MoveBaseAction)
@@ -63,7 +63,8 @@ class NavController:
             self.log_action("fail", "Invalid JSON command received")
             return
         due = time.time() + cmd.get("schedule", 0)
-        self.action_queue.put((due, next(self.order), cmd))
+        with self.pending_lock:
+            self.pending.append((due, next(self.order), cmd))
         rospy.loginfo(f"Queued: {cmd}")
 
     def pose_callback(self, msg):
@@ -74,27 +75,30 @@ class NavController:
     # --- queue -----------------------------------------------------------
 
     def process_queue(self):
-        announced = None
+        announced = set()
         while not rospy.is_shutdown():
-            try:
-                due, order, cmd = self.action_queue.queue[0]
-            except IndexError:
-                time.sleep(0.1)
+            cmd, waiting = self.next_runnable()
+            if cmd is not None:
+                self.execute(cmd.get("action"), cmd.get("params", {}))
                 continue
-            if time.time() < due:
-                time.sleep(0.1)
-                continue
-            if self.is_busy and cmd.get("action") not in IMMEDIATE_ACTIONS:
-                if announced != order:
-                    self.say("I'm currently busy. I'll execute your goal once I'm available again.")
-                    announced = order
-                time.sleep(0.1)
-                continue
-            try:
-                self.action_queue.get_nowait()
-            except queue.Empty:
-                continue
-            self.execute(cmd.get("action"), cmd.get("params", {}))
+            for order in waiting - announced:
+                self.say("I'm currently busy. I'll execute your goal once I'm available again.")
+            announced = waiting
+            time.sleep(0.1)
+
+    def next_runnable(self):
+        """Pop the earliest due command that can run now.
+
+        Status and interrupt always can; motion only when the robot is free.
+        Returns (command or None, arrival orders of due motions left waiting).
+        """
+        now = time.time()
+        with self.pending_lock:
+            for item in sorted(i for i in self.pending if i[0] <= now):
+                if item[2].get("action") in IMMEDIATE_ACTIONS or not self.is_busy:
+                    self.pending.remove(item)
+                    return item[2], set()
+            return None, {i[1] for i in self.pending if i[0] <= now}
 
     def execute(self, action, params):
         handlers = {
@@ -188,11 +192,8 @@ class NavController:
             return
         self.say("Understood! I'm canceling all actions.")
         self.action_client.cancel_all_goals()
-        while True:
-            try:
-                self.action_queue.get_nowait()
-            except queue.Empty:
-                break
+        with self.pending_lock:
+            self.pending.clear()
         self.is_busy = False
         self.log_action("interrupt", "interrupting the current action", params)
 
