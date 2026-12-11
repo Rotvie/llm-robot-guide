@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="en-us">
     <head>
-        <title>LLM Robot Control Interface</title>
-        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <title>LLM Robot Control · Whisper</title>
+        <!-- Adapted from the stream.wasm example of whisper.cpp (MIT): https://github.com/ggerganov/whisper.cpp -->
+        <link rel="stylesheet" href="{{ url_for('static', filename='whisper/whisper.css') }}">
     </head>
     <body>
         <div id="main-container">
+            <nav><a href="/">Text</a> · <a href="/voice">Voice</a> · <a href="/whisper">Whisper</a></nav>
+
             <b>Say your command for the robot</b>
 
             <hr>
@@ -56,7 +59,7 @@
 
         </div>
 
-        <script type="text/javascript" src="{{ url_for('static', filename='helpers.js') }}"></script>
+        <script type="text/javascript" src="{{ url_for('static', filename='whisper/helpers.js') }}"></script>
         <script type='text/javascript'>
             // web audio context
             var context = null;
@@ -118,11 +121,11 @@
 
             function loadWhisper(model) {
                 let urls = {
-                    'tiny.en': 'https://whisper.ggerganov.com/ggml-model-whisper-tiny.en.bin',
-                    'base.en': './ggml-base.en.bin',
+                    'tiny.en': "{{ url_for('static', filename='whisper/ggml-tiny.en.bin') }}",
+                    'base.en': "{{ url_for('static', filename='whisper/ggml-base.en.bin') }}",
 
-                    'tiny-en-q5_1':  "{{ url_for('static', filename='ggml-model-whisper-tiny.en-q5_1.bin') }}",
-                    'base-en-q5_1':  "{{ url_for('static', filename='ggml-base.en-q5_1.bin') }}",
+                    'tiny-en-q5_1':  "{{ url_for('static', filename='whisper/ggml-tiny.en-q5_1.bin') }}",
+                    'base-en-q5_1':  "{{ url_for('static', filename='whisper/ggml-base.en-q5_1.bin') }}",
                 };
 
                 let sizes = {
@@ -341,7 +344,8 @@
                                 nLines--;
                             }
                         }
-                    sendCommand(transcribed); // Assuming sendCommand is modified to accept a string parameter    
+                        // Skip non-speech tags such as [BLANK_AUDIO] or (wind blowing).
+                        if (!/[\[(]/.test(transcribed)) sendCommand(transcribed);
                     }
 
                     document.getElementById('state-status').innerHTML = Module.get_status();
@@ -354,7 +358,7 @@
             }
 
         </script>
-        <script src="{{ url_for('static', filename='script.js') }}"></script>
-        <script type="text/javascript" src="{{ url_for('static', filename='stream.js') }}"></script>
+        <script src="{{ url_for('static', filename='command.js') }}"></script>
+        <script type="text/javascript" src="{{ url_for('static', filename='whisper/stream.js') }}"></script>
     </body>
 </html>

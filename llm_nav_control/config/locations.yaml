@@ -1,0 +1,6 @@
+# Named places the robot can be sent to ("go to the lamp").
+# x, y: position in the map frame (m). z, w: orientation quaternion.
+locations:
+  - {name: chair,     x: 3.0,  y: 3.0,  z: 0.0, w: 1.0}
+  - {name: big table, x: -3.0, y: 3.0,  z: 0.0, w: 1.0}
+  - {name: lamp,      x: -4.0, y: -4.0, z: 0.0, w: 1.0}

@@ -2,16 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>LLM Robot Control Interface</title>
+    <title>LLM Robot Control</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+    <nav><a href="/">Text</a> · <a href="/voice">Voice</a> · <a href="/whisper">Whisper</a></nav>
     <form id="commandForm">
-        <label for="text_command"> <strong> Enter Command for Robot:</strong> </label>
-        <input type="text" id="text_command" name="text_command" placeholder="Type your command here">
-        <button type="submit">Send Command</button>
+        <label for="text_command"><strong>Enter a command for the robot:</strong></label>
+        <input type="text" id="text_command" placeholder="Go to the lamp" autofocus>
+        <button type="submit">Send command</button>
     </form>
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <p id="status"></p>
+    <script src="{{ url_for('static', filename='command.js') }}"></script>
 </body>
 </html>
-

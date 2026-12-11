@@ -1,4 +1,4 @@
-/* style.css */
+/* Shared style for the text and voice pages. */
 :root {
     --background-color: #f8f8f7;
     --button-color: #007aff;
@@ -41,3 +41,13 @@ label {
     margin-top: 20px;
 }
 
+
+nav {
+    margin-bottom: 20px;
+}
+
+#status {
+    margin-top: 20px;
+    font-family: ui-monospace, Menlo, monospace;
+    color: #555;
+}

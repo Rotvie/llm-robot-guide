@@ -1,6 +1,3 @@
-openai
+openai>=1.0
 flask
-flask_restful
-flask_cors
-pyttsx3
-termcolor
+playsound==1.2.2

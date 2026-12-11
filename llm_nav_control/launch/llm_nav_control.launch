@@ -1,0 +1,21 @@
+<launch>
+  <!-- Start the robot simulation and the ROS Navigation Stack (move_base, amcl) first. -->
+  <arg name="model" default="gpt-3.5-turbo" doc="OpenAI chat model that parses commands"/>
+  <arg name="host" default="localhost"/>
+  <arg name="port" default="5000"/>
+  <arg name="speak" default="true" doc="Speak replies with OpenAI TTS"/>
+  <arg name="history_file" default="$(env HOME)/.ros/llm_nav_control/history.log"/>
+
+  <node name="command_server" pkg="llm_nav_control" type="command_server.py" output="screen">
+    <param name="model" value="$(arg model)"/>
+    <param name="host" value="$(arg host)"/>
+    <param name="port" value="$(arg port)"/>
+    <param name="history_file" value="$(arg history_file)"/>
+  </node>
+
+  <node name="nav_controller" pkg="llm_nav_control" type="nav_controller.py" output="screen">
+    <rosparam command="load" file="$(find llm_nav_control)/config/locations.yaml"/>
+    <param name="speak" value="$(arg speak)"/>
+    <param name="history_file" value="$(arg history_file)"/>
+  </node>
+</launch>
