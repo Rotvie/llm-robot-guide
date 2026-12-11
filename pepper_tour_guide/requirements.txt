@@ -1,5 +1,8 @@
-openai>=1.0
-llama-index
-SpeechRecognition
-PyAudio
+# Pinned to 2024 releases that install on ROS Noetic's Python 3.8.
+openai==1.30.5
+httpx<0.28
+llama-index==0.10.37
+numpy>=1.20.3,<1.25  # newer than the apt numpy 1.17 that pandas would otherwise import
+SpeechRecognition==3.10.4
+PyAudio==0.2.14
 playsound==1.2.2

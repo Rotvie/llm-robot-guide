@@ -48,11 +48,12 @@ flowchart LR
 Ubuntu 20.04 with ROS Noetic, an OpenAI API key, and a robot in Gazebo with the ROS Navigation Stack running (the A1 was used here).
 
 ```bash
+sudo apt install portaudio19-dev   # for PyAudio
 cd ~/catkin_ws/src
 git clone https://github.com/Rotvie/llm-robot-guide.git
+pip3 install --upgrade pip   # Ubuntu 20.04's pip ignores version conflicts
 pip3 install -r llm-robot-guide/llm_nav_control/requirements.txt \
              -r llm-robot-guide/pepper_tour_guide/requirements.txt
-sudo apt install portaudio19-dev   # for PyAudio
 cd .. && catkin_make && source devel/setup.bash
 export OPENAI_API_KEY=...
 ```

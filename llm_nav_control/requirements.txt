@@ -1,3 +1,5 @@
-openai>=1.0
-flask
+# Pinned to 2024 releases that install on ROS Noetic's Python 3.8.
+openai==1.30.5
+httpx<0.28
+flask==3.0.3
 playsound==1.2.2
