@@ -11,6 +11,10 @@ catkin_install_python(PROGRAMS
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
+install(FILES scripts/tour_common.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+
 install(DIRECTORY assets config context launch
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )

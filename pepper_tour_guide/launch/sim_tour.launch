@@ -1,0 +1,9 @@
+<launch>
+  <!-- Start the robot in Gazebo and the ROS Navigation Stack (move_base) first. -->
+  <arg name="speak" default="true" doc="Speak with OpenAI TTS"/>
+
+  <node name="sim_tour" pkg="pepper_tour_guide" type="sim_tour.py" output="screen" required="true">
+    <rosparam command="load" file="$(find pepper_tour_guide)/config/sim_tour.yaml"/>
+    <param name="speak" value="$(arg speak)"/>
+  </node>
+</launch>

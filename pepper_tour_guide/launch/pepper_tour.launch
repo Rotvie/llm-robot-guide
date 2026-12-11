@@ -1,0 +1,12 @@
+<launch>
+  <!-- Needs naoqi_driver running against the robot (see the README). -->
+  <arg name="pepper_ip" default="192.168.1.10"/>
+  <arg name="captions" default="true" doc="Caption the camera into the tour's context"/>
+
+  <node name="pepper_tour" pkg="pepper_tour_guide" type="pepper_tour.py" output="screen" required="true">
+    <rosparam command="load" file="$(find pepper_tour_guide)/config/pepper_tour.yaml"/>
+    <param name="pepper_ip" value="$(arg pepper_ip)"/>
+  </node>
+
+  <node if="$(arg captions)" name="camera_captioner" pkg="pepper_tour_guide" type="camera_captioner.py" output="screen"/>
+</launch>

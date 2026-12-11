@@ -1,0 +1,33 @@
+# Tour run on the real Pepper (scripts/pepper_tour.py).
+mic_source: "3"           # PulseAudio source of the host microphone: pactl list short sources
+goal_frame: base_footprint  # goals are relative to the robot; Pepper ran without a map
+
+texts:
+  presentation: "Hey there! I'm Pepper, your friendly robot guide for today's adventure around Cardiff University. Ready to explore? Let's hit the road!"
+  which_place: "Please tell me which place you would like to visit"
+  no_place: "Sorry, I couldn't find the place you mentioned. Please try again"
+  invitation: "Let's go this way"
+  any_questions: "Got any questions? I'm here to help!"
+  another_place: "Seems like we don't have more questions. Would you like to visit another place?"
+  end_of_tour: "Okay then, that's a wrap on our tour! Huge thanks for hanging out with me today. It was super fun showing you around our amazing campus. Safe journeys and take care until next time!"
+
+# x, y in metres from the robot; z, w orientation quaternion.
+locations:
+  - name: tables
+    x: 3.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+    description: "Sure! These are the tables where we work with robots at the lab. Pretty interesting right?"
+  - name: hall
+    x: -1.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+    description: "Here's our stunning hall, buzzing with life and activities. It's where the uni vibes really shine."
+  - name: dorms
+    x: 2.0
+    y: 0.0
+    z: 0.0
+    w: 1.0
+    description: "And these are the dorms, our little cozy retreats. It's where students chill and bond after a full day of learning."

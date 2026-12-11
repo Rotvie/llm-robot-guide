@@ -1,0 +1,22 @@
+# Scripted tour for the simulated Unitree A1 (scripts/sim_tour.py).
+texts:
+  presentation: "Welcome, ladies and gentlemen! I am A1, your robotic companion and guide for today's journey through Cardiff University. It will be my absolute pleasure to introduce you to the various notable spots around our esteemed campus. Let's make our way, shall we?"
+  invitation: "Please follow me to our next stop!"
+  any_questions: "I am ready to answer any questions you have!"
+  last_question: "Any final questions before we proceed to our next stop?"
+  end_of_tour: "As we conclude our journey around Cardiff University, I want to extend my heartfelt thanks to each and every one of you for joining me today. It has been an absolute delight to share the wonders of our campus with such a wonderful audience. Remember, this is not a goodbye, but a see-you-later, as we hope to welcome you back to our academic community soon. Safe travels and take care until we meet again!"
+
+# Visited in this order. x, y in the map frame (m); z, w orientation quaternion.
+locations:
+  - name: library
+    x: 2.0
+    y: 2.0
+    z: 0.0
+    w: 1.0
+    description: "Behold the grand library, the intellectual heart of our university, where knowledge spans the ages and wisdom resides in every tome."
+  - name: hall
+    x: -3.0
+    y: 3.0
+    z: 0.0
+    w: 1.0
+    description: "This magnificent hall stands as the vibrant epicenter of our university, hosting events that weave the fabric of our community."
