@@ -1,0 +1,15 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ros-noetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ROS Noetic image with both packages
+        run: docker build -f test/Dockerfile -t llm-robot-guide-test .
+      - name: Run end-to-end checks
+        run: docker run --rm llm-robot-guide-test
