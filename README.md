@@ -8,9 +8,11 @@ Built during a research internship at the School of Computer Science and Informa
 
 ![The simulated A1 following typed commands such as "go to the big table and make pizza"](docs/a1-sim.gif)
 
-[![Pepper giving a tour, on YouTube](https://img.youtube.com/vi/R8hNLFqQFxI/hqdefault.jpg)](https://youtu.be/R8hNLFqQFxI)
-
-*Pepper as a tour guide ([video](https://youtu.be/R8hNLFqQFxI)).*
+<p align="center">
+  <a href="https://youtu.be/R8hNLFqQFxI"><img src="docs/pepper-tour.gif" width="240" alt="Pepper at Cardiff University: a visitor asks to see the tables, Pepper says &quot;Sure&quot;, drives there and explains the lab"></a>
+  <br>
+  <em>Pepper giving a tour at Cardiff University. <a href="https://youtu.be/R8hNLFqQFxI">Watch the full video on YouTube</a>.</em>
+</p>
 
 ## What it does
 
