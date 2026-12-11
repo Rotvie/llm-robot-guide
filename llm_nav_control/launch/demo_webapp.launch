@@ -1,7 +1,0 @@
-<launch>
-
-  <!-- Nodes -->
-  <node name="app" pkg="llm-robot-control" type="app.py" output="screen"/>
-  <node name="ros_client" pkg="llm-robot-control"  type="ros_client.py" output="screen"/>
-
-</launch>

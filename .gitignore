@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+*.log
+*.mp3
+!pepper_tour_guide/assets/beep.mp3
+llm_nav_control/static/whisper/*.bin
+pepper_tour_guide/context/camera_caption.txt
+pepper_tour_guide/images/
