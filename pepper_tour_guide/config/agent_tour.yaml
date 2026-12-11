@@ -1,0 +1,17 @@
+# LLM-driven tour for the simulated A1 (scripts/agent_tour.py).
+persona: >-
+  You're A1, a robot tour guide for the university campus with a fancy butler
+  personality. Tell the students about what you see, and make up interesting
+  stories about it.
+
+start:
+  name: entrance
+  description: The entrance of the campus
+  sees: A group of people
+
+# The route. x, y in the map frame (m); z, w orientation quaternion.
+# "sees" stands in for the camera; camera_captioner.py does this on Pepper.
+stops:
+  - {name: library, x: 3.0,  y: 3.0,  z: 0.0, w: 1.0, description: The library of the university, sees: Many students cramming for exams}
+  - {name: dorms,   x: -3.0, y: 3.0,  z: 0.0, w: 1.0, description: The room where students crack math problems, sees: Professors talking}
+  - {name: hall,    x: -4.0, y: -4.0, z: 0.0, w: 1.0, description: The hall of the university with a podium and end of tour, sees: An empty hall}

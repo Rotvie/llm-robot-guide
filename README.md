@@ -1,5 +1,7 @@
 # LLM Robot Guide
 
+[![test](https://github.com/Rotvie/llm-robot-guide/actions/workflows/test.yml/badge.svg)](https://github.com/Rotvie/llm-robot-guide/actions/workflows/test.yml)
+
 Talk to a robot in plain language and it moves. A large language model turns a command into an action for the ROS Navigation Stack, and a robot tour guide answers visitors' questions about what it sees and where it is.
 
 Built during a research internship at the School of Computer Science and Informatics, Cardiff University, in early 2024. It ran on a Unitree A1 quadruped in Gazebo and on a real SoftBank Pepper.
@@ -25,6 +27,8 @@ Actions wait in a queue by their scheduled time, motion waits while the robot is
 
 **`pepper_tour_guide`: a tour guide.** Pepper introduces itself, asks where to go, matches the place and drives there. At each stop it describes the place and answers questions with retrieval (LlamaIndex) over a small context folder. A vision model keeps a caption of the camera in that folder, so "what can you see?" works too. `sim_tour.py` is the scripted version for the simulated A1.
 
+**Agent tour (experiment).** In `agent_tour.py` the LLM runs the tour itself through tool calls. After each thing a visitor says, the model sees where the robot is, what it sees and which stops are left. It then either talks (`say`) or leads the group to a stop (`go_to_and_response`), and the robot speaks while it drives. The remaining stops are an enum in the tool schema, so the model can only choose places on the route.
+
 ```mermaid
 flowchart LR
     subgraph llm_nav_control
@@ -48,7 +52,7 @@ flowchart LR
 Ubuntu 20.04 with ROS Noetic, an OpenAI API key, and a robot in Gazebo with the ROS Navigation Stack running (the A1 was used here).
 
 ```bash
-sudo apt install portaudio19-dev   # for PyAudio
+sudo apt install portaudio19-dev python3-gi gir1.2-gstreamer-1.0   # PyAudio, playsound (Ubuntu Desktop has the last two)
 cd ~/catkin_ws/src
 git clone https://github.com/Rotvie/llm-robot-guide.git
 pip3 install --upgrade pip   # Ubuntu 20.04's pip ignores version conflicts
@@ -82,6 +86,14 @@ Named places are in [`config/locations.yaml`](llm_nav_control/config/locations.y
 roslaunch pepper_tour_guide sim_tour.launch
 ```
 
+**Agent tour.** With the simulation and `move_base` running, type to the guide in the terminal (or add `_voice:=true` to speak):
+
+```bash
+rosrun pepper_tour_guide agent_tour.py
+```
+
+The route and persona are in [`config/agent_tour.yaml`](pepper_tour_guide/config/agent_tour.yaml).
+
 **Pepper.** Put Pepper and the host on the same network. Install the driver and build [naoqi_driver](https://wiki.ros.org/pepper/Tutorials) from source. `pepper_tour.py` also needs the NAOqi Python SDK (`import qi`) on the host.
 
 ```bash
@@ -94,7 +106,7 @@ Texts and places are in [`config/pepper_tour.yaml`](pepper_tour_guide/config/pep
 
 ## Test
 
-A container runs `llm_nav_control` on ROS Noetic against a fake `move_base` and a fake OpenAI endpoint, sends commands over HTTP and checks every goal the robot receives: navigation, relative moves and turns, the busy queue, status while busy, interrupt and scheduling. No robot or API key needed.
+A container builds both packages on ROS Noetic and runs them against a fake `move_base` and a fake OpenAI endpoint. It sends commands over HTTP and checks every goal the robot receives: navigation, relative moves and turns, the busy queue, status while busy, interrupt and scheduling. It also walks the agent tour through its route and starts the other tour nodes. No robot or API key needed; CI runs it on every push.
 
 ```bash
 docker build -f test/Dockerfile -t llm-robot-guide-test . && docker run --rm llm-robot-guide-test
@@ -104,7 +116,7 @@ docker build -f test/Dockerfile -t llm-robot-guide-test . && docker run --rm llm
 
 A 2024 research prototype that ran on the simulated A1 and on a real Pepper, as the videos above show. It targets ROS Noetic and the OpenAI models of the time (`gpt-3.5-turbo`, `gpt-4-vision-preview`, `tts-1`); some of those models are retired, so pass another one with the `model` param.
 
-The 2024 commits hold the code as it ran. The 2026 commits tidy it up: one server instead of three, settings in config files, bug fixes, pinned dependencies. `llm_nav_control` is checked end to end on ROS Noetic by the test below. The Pepper side needs the robot and its NAOqi SDK, so after the cleanup it was only checked to build, import and launch.
+The 2024 commits hold the code as it ran. The 2026 commits tidy it up: one server instead of three, settings in config files, bug fixes, pinned dependencies. `llm_nav_control` and the agent tour are checked end to end on ROS Noetic by the test above. The Pepper tour needs the robot and its NAOqi SDK, so after the cleanup it was only checked to build and launch.
 
 ## Acknowledgements
 

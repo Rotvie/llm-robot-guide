@@ -1,6 +1,6 @@
 #!/bin/bash
-# Runs the command server and nav controller against a fake move_base and a
-# fake OpenAI endpoint, sends commands over HTTP and checks what the robot did.
+# Runs the command server and nav controller, then the agent tour, against a
+# fake move_base and a fake OpenAI endpoint, and checks what the robot did.
 source /ws/devel/setup.bash
 T=$(dirname "$0")
 export PYTHONUNBUFFERED=1 OPENAI_API_KEY=sk-test OPENAI_BASE_URL=http://127.0.0.1:8999/v1
@@ -38,5 +38,28 @@ check "move 1 m forward"                 "goal x=-3.00 y=-4.00 qz=0.00"   $MB
 check "rotate 90 degrees left"           "goal x=-3.00 y=-4.00 qz=0.71"   $MB
 delay=$(awk -F'[][]' "/Queued:.*'schedule': 3/ {q=\$4} q && /Executing go_to_goal/ && \$4>q {printf \"%.1f\", \$4-q; exit}" $LOG)
 awk "BEGIN {exit !(${delay:-0} >= 2.9 && ${delay:-0} < 4)}" && echo "PASS  scheduled goal waits 3 s (${delay} s)" || { echo "FAIL  scheduled goal waits 3 s (${delay:-none})"; fail=1; }
+# Agent tour: the fake LLM moves on when asked, through every stop in order.
+before=$(wc -l < $MB)
+printf "Hello!\nLet's move on\nWhat do you see?\nLet's move on\nLet's move on\nLet's move on\nexit\n" \
+  | timeout 60 rosrun pepper_tour_guide agent_tour.py _speak:=false > /tmp/agent.log 2>&1
+tail -n +$((before + 1)) $MB | grep "goal x" > /tmp/agent_goals.log || true
+route=$(sed 's/.*goal x=\([-0-9.]*\) y=\([-0-9.]*\).*/\1,\2/' /tmp/agent_goals.log | tr '\n' ' ')
+[ "$route" = "3.00,3.00 -3.00,3.00 -4.00,-4.00 " ] && echo "PASS  agent tour visits library, dorms, hall" \
+  || { echo "FAIL  agent tour route: $route"; fail=1; }
+check "agent tour talks between moves"   "splendid place"                 /tmp/agent.log
+check "agent tour ends on exit"          "Tour finished"                  /tmp/agent.log
+
+# The other tour nodes start the way a user starts them. No microphone or Pepper
+# here, so they only run until they need one; they must not fail on imports.
+timeout 6 rosrun pepper_tour_guide camera_captioner.py > /tmp/captioner.log 2>&1
+timeout 15 roslaunch pepper_tour_guide sim_tour.launch speak:=false > /tmp/sim_tour.log 2>&1
+check "camera_captioner starts"          "Captioning"                     /tmp/captioner.log
+check "sim_tour drives to its first stop" "Going to library"              /tmp/sim_tour.log
+if grep -qE "ModuleNotFoundError|ImportError" /tmp/captioner.log /tmp/sim_tour.log /tmp/agent.log; then
+  echo "FAIL  tour scripts import cleanly"; fail=1
+else
+  echo "PASS  tour scripts import cleanly"
+fi
+
 [ $fail = 0 ] && echo "All checks passed." || { echo "--- launch log"; tail -40 $LOG; }
 exit $fail
